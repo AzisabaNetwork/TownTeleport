@@ -8,7 +8,7 @@ import org.bukkit.entity.Player
 import java.util.UUID
 
 data class TownTeleportData(
-    val townId: UUID,
+    var townId: UUID,
     var name: String,
     val location: Location,
     var useCost: Double,

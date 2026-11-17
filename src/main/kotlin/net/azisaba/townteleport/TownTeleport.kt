@@ -32,6 +32,7 @@ class TownTeleport : JavaPlugin() {
         }
 
         dataConfig = DataConfig(ConfigFile.load(File(dataFolder, "data.yml")))
+        logPortalSummary()
 
         Bukkit.getPluginCommand("townteleport")?.let {
             it.setExecutor { sender, _, _, _ ->
@@ -63,6 +64,22 @@ class TownTeleport : JavaPlugin() {
         }
 
         save()
+    }
+
+    /** Makes portals that cannot be resolved visible in the console instead of failing silently on click. */
+    private fun logPortalSummary() {
+        val api = net.azisaba.townia.api.TowniaAPI.get()
+        val portals = dataConfig.townTeleports
+        logger.info("Loaded ${portals.size} portal(s)")
+        if (api == null) {
+            logger.warning("Townia API is not available; portals cannot be used")
+            return
+        }
+        portals.groupBy { it.townId }
+            .filterKeys { api.getTown(it).isEmpty }
+            .forEach { (townId, list) ->
+                logger.warning("${list.size} portal(s) belong to town $townId, which Townia does not know: ${list.joinToString { it.name }}")
+            }
     }
 
     private fun save() {
