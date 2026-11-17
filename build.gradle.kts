@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "net.azisaba"
-version = "1.0-SNAPSHOT"
+version = "1.0.0+1.21.11"
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(21))
@@ -16,13 +16,13 @@ repositories {
     maven { url = uri("https://repo.papermc.io/repository/maven-public/") }
     maven { url = uri("https://hub.spigotmc.org/nexus/content/repositories/public/") }
     maven { url = uri("https://jitpack.io/") }
-    maven { url = uri("https://repo.azisaba.net/repository/maven-public/") }
+    maven("https://maven.azisaba.net/releases")
 }
 
 dependencies {
     implementation(kotlin("stdlib"))
     compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
-    compileOnly("net.azisaba:Townia:1.0-SNAPSHOT")
+    compileOnly("net.azisaba:Townia:1.2.3")
     compileOnly("com.github.MilkBowl:VaultAPI:1.7")
     testImplementation(kotlin("test"))
 }
@@ -48,7 +48,7 @@ tasks {
     }
 
     shadowJar {
-        archiveClassifier.set("")
+        archiveClassifier.set("all")
         relocate("org.jetbrains.kotlin", "net.azisaba.townteleport.libs.org.jetbrains.kotlin")
         relocate("org.jetbrains.kotlinx", "net.azisaba.townteleport.libs.org.jetbrains.kotlinx")
         relocate("org.jetbrains.annotations", "net.azisaba.townteleport.libs.org.jetbrains.annotations")
