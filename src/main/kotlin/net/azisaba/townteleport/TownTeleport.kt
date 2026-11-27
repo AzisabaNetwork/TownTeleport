@@ -16,12 +16,16 @@ import net.azisaba.townteleport.util.Holograms
 import net.azisaba.townteleport.util.ItemUtil
 import net.azisaba.townteleport.util.PlayerUtil
 import org.bukkit.Bukkit
+import org.bukkit.Material
+import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
+import org.bukkit.inventory.ShapedRecipe
 import org.bukkit.plugin.java.JavaPlugin
 import java.io.File
 
 class TownTeleport : JavaPlugin() {
     lateinit var dataConfig: DataConfig
+    private val portalRecipeKey get() = NamespacedKey(this, "teleporter")
 
     override fun onEnable() {
         PlayerUtil.plugin = this
@@ -34,6 +38,11 @@ class TownTeleport : JavaPlugin() {
 
         dataConfig = DataConfig(ConfigFile.load(File(dataFolder, "data.yml")))
         logPortalSummary()
+
+        val portalRecipe = ShapedRecipe(portalRecipeKey, ItemUtil.createPortalItem(this))
+            .shape("EEE", "EEE", "EEE")
+            .setIngredient('E', Material.EMERALD_BLOCK)
+        Bukkit.addRecipe(portalRecipe)
 
         Bukkit.getPluginCommand("townteleport")?.let {
             it.setExecutor { sender, _, _, _ ->
@@ -61,6 +70,8 @@ class TownTeleport : JavaPlugin() {
         if (Bukkit.getPluginManager().getPlugin("Townia") == null) {
             return // do nothing
         }
+
+        Bukkit.removeRecipe(portalRecipeKey)
 
         Bukkit.getOnlinePlayers().forEach { player ->
             Holograms.hideAll(player)
