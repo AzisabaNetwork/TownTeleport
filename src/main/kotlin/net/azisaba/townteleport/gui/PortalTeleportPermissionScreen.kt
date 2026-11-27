@@ -13,6 +13,14 @@ import org.bukkit.event.inventory.InventoryClickEvent
 class PortalTeleportPermissionScreen(val settings: PortalSettingsScreen) : AbstractScreen() {
     override val inv = Bukkit.createInventory(this, 9 * 3, "テレポート権限の設定")
 
+    private val targets = mapOf(
+        10 to TeleportPermissiveTarget.Resident,
+        12 to TeleportPermissiveTarget.Nation,
+        13 to TeleportPermissiveTarget.OwnerFriend,
+        14 to TeleportPermissiveTarget.Ally,
+        16 to TeleportPermissiveTarget.Outsider,
+    )
+
     init {
         update()
     }
@@ -21,10 +29,7 @@ class PortalTeleportPermissionScreen(val settings: PortalSettingsScreen) : Abstr
         for (i in 0..26) {
             inv.setItem(i, createItem(Material.BLACK_STAINED_GLASS_PANE, " "))
         }
-        setSlot(10, TeleportPermissiveTarget.Resident)
-        setSlot(12, TeleportPermissiveTarget.Nation)
-        setSlot(14, TeleportPermissiveTarget.Ally)
-        setSlot(16, TeleportPermissiveTarget.Outsider)
+        targets.forEach { (slot, target) -> setSlot(slot, target) }
         inv.setItem(22, createItem(Material.ARROW, "${ChatColor.YELLOW}戻る"))
     }
 
@@ -39,7 +44,7 @@ class PortalTeleportPermissionScreen(val settings: PortalSettingsScreen) : Abstr
                 ChatColor.GREEN
             } else {
                 ChatColor.RED
-            }.toString() + target.name,
+            }.toString() + (target.label ?: target.name),
             target.description.split("\n").map { "${ChatColor.YELLOW}$it" }
         ))
     }
@@ -52,22 +57,16 @@ class PortalTeleportPermissionScreen(val settings: PortalSettingsScreen) : Abstr
             }
             val screen = e.clickedInventory?.holder
             if (screen !is PortalTeleportPermissionScreen) return
-            when (e.slot) {
-                10 -> screen.settings.teleport.teleportPermission.toggle(TeleportPermissiveTarget.Resident)
-                12 -> screen.settings.teleport.teleportPermission.toggle(TeleportPermissiveTarget.Nation)
-                14 -> screen.settings.teleport.teleportPermission.toggle(TeleportPermissiveTarget.Ally)
-                16 -> screen.settings.teleport.teleportPermission.toggle(TeleportPermissiveTarget.Outsider)
-                22 -> {
-                    screen.settings.update()
-                    screen.settings.player.openInventory(screen.settings.inventory)
-                    return
-                }
+            if (e.slot == 22) {
+                screen.settings.update()
+                screen.settings.player.openInventory(screen.settings.inventory)
+                return
             }
-            if (e.slot == 10 || e.slot == 12 || e.slot == 14 || e.slot == 16) {
-                screen.settings.player.playSound(screen.settings.player.location, Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 2f)
-                screen.update()
-                screen.settings.plugin.saveAsync()
-            }
+            val target = screen.targets[e.slot] ?: return
+            screen.settings.teleport.teleportPermission.toggle(target)
+            screen.settings.player.playSound(screen.settings.player.location, Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 2f)
+            screen.update()
+            screen.settings.plugin.saveAsync()
         }
     }
 }

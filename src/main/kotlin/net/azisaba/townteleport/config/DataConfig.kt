@@ -33,8 +33,7 @@ class DataConfig(val config: YamlConfiguration) {
                 val teleportPermission =
                     (map["teleport-permission"] as List<*>)
                         .map { it.toString() }
-                        .map { it.replaceFirstChar { c -> c.uppercase() } }
-                        .map { TeleportPermissiveTarget.valueOf(it) }
+                        .map { key -> TeleportPermissiveTarget.entries.first { it.lowercase == key.lowercase() } }
                         .toMutableSet()
                 val modifyPermission =
                     (map["modify-permission"] as List<*>)

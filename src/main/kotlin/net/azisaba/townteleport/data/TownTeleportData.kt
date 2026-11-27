@@ -37,6 +37,10 @@ data class TownTeleportData(
         val api = TowniaAPI.get()
         val resident = api?.getResident(player.uniqueId)?.orElse(null)
         if (hasPermissionToModify(resident, town)) return true
+        if (TeleportPermissiveTarget.OwnerFriend in teleportPermission) {
+            val owner = town.mayorUuid?.let { api?.getResident(it)?.orElse(null) }
+            if (owner?.friends?.contains(player.uniqueId.toString()) == true) return true
+        }
         val isResident = resident != null && resident.townUuid == town.id
         if (teleportPermission.contains(TeleportPermissiveTarget.Resident) && isResident) return true
         if (teleportPermission.contains(TeleportPermissiveTarget.Nation) && town.nationUuid != null && resident != null && resident.townUuid != null) {

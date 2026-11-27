@@ -23,6 +23,7 @@ class PortalScreen(
     private val player: Player,
     private val plugin: TownTeleport,
     private val interactedTeleport: TownTeleportData,
+    private val townList: TownListScreen? = null,
 ) : AbstractScreen() {
     override val inv = Bukkit.createInventory(this, 54, "テレポートポータル")
     private var page: Int = 0
@@ -70,7 +71,8 @@ class PortalScreen(
             inv.setItem(45, createItem(Material.ARROW, "${ChatColor.GOLD}前のページ"))
         }
         inv.setItem(49, createItem(Material.BARRIER, "${ChatColor.RED}閉じる"))
-        if (player.hasPermission("townteleport.admin") || town.mayorUuid == player.uniqueId) {
+        inv.setItem(47, createItem(Material.COMPASS, "${ChatColor.GOLD}テレポートがある町"))
+        if (townList == null && (player.hasPermission("townteleport.admin") || town.mayorUuid == player.uniqueId)) {
             inv.setItem(52, createItem(Material.REDSTONE_BLOCK, "${ChatColor.RED}テレポートポータルを削除"))
         }
         if (teleports.size > (page + 1) * 45) {
@@ -93,8 +95,18 @@ class PortalScreen(
                     if (clickedItem.type != Material.ENDER_PEARL) return
                     val teleport = screen.teleports[screen.page * 45 + e.slot]
                     val player = e.whoClicked as Player
-                    val resident = TowniaAPI.get()?.getResident(player.uniqueId)?.orElse(null)
-                    val canModify = player.hasPermission("townteleport.admin") || teleport.hasPermissionToModify(resident, screen.town)
+                    val api = TowniaAPI.get() ?: return
+                    val town = api.getTown(teleport.townId).orElse(null)
+                    if (town == null || teleport !in screen.plugin.dataConfig.townTeleports ||
+                        screen.interactedTeleport !in screen.plugin.dataConfig.townTeleports ||
+                        !teleport.hasPermissionToTeleport(town, player)
+                    ) {
+                        player.sendMessage("${ChatColor.RED}このテレポートは現在利用できません。")
+                        player.closeInventoryLater()
+                        return
+                    }
+                    val resident = api.getResident(player.uniqueId).orElse(null)
+                    val canModify = player.hasPermission("townteleport.admin") || teleport.hasPermissionToModify(resident, town)
                     if (e.click.isLeftClick || !canModify) {
                         val location = teleport.location.clone()
                         location.yaw = player.location.yaw
@@ -121,11 +133,11 @@ class PortalScreen(
                                 }
                             }
                             economy?.withdrawPlayer(player, totalCost)
-                            screen.town.id?.let { TowniaAPI.get()?.addTownBalance(it, totalCost * 0.1) }
+                            town.id?.let { api.addTownBalance(it, totalCost * 0.1) }
                         }
                         player.playSound(location, Sound.ENTITY_ENDERMAN_TELEPORT, 1.0f, 1.0f)
                         screen.plugin.logger.info("${player.name} (${player.uniqueId}) teleported to ${teleport.name} (${teleport.location})")
-                        screen.plugin.logger.info("Collected ${totalCost.toReadableString()} from ${player.name} (${player.uniqueId}) and paid ${totalCost * 0.1} to town ${screen.town.name}")
+                        screen.plugin.logger.info("Collected ${totalCost.toReadableString()} from ${player.name} (${player.uniqueId}) and paid ${totalCost * 0.1} to town ${town.name}")
                         player.closeInventoryLater()
                         player.teleport(location)
                         if (!canModify && totalCost > 0) {
@@ -134,7 +146,7 @@ class PortalScreen(
                             player.sendMessage("${ChatColor.YELLOW}${teleport.name.colored()}${ChatColor.GREEN}にテレポートしました。")
                         }
                     } else {
-                        val isMayor = screen.town.mayorUuid == screen.player.uniqueId
+                        val isMayor = town.mayorUuid == player.uniqueId
                         screen.player.openInventory(PortalSettingsScreen(screen.plugin, player, isMayor, teleport).inventory)
                     }
                 }
@@ -144,6 +156,15 @@ class PortalScreen(
                         screen.page--
                         screen.update()
                     }
+                }
+                47 -> {
+                    if (clickedItem.type != Material.COMPASS) return
+                    val list = screen.townList ?: TownListScreen(
+                        screen.plugin, screen.player, screen.town, screen.interactedTeleport,
+                    )
+                    Bukkit.getScheduler().runTask(screen.plugin, Runnable {
+                        screen.player.openInventory(list.inv)
+                    })
                 }
                 49 -> {
                     // close

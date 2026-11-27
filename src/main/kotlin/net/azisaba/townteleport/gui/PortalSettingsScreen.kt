@@ -64,7 +64,7 @@ class PortalSettingsScreen(
         inv.setItem(12, createItem(
             Material.ENDER_PEARL,
             "${ChatColor.GOLD}テレポートできるプレイヤーを変更する",
-            listOf("${ChatColor.GOLD}現在の設定: ${ChatColor.YELLOW}${teleport.teleportPermission.joinToString(", ")}")
+            listOf("${ChatColor.GOLD}現在の設定: ${ChatColor.YELLOW}${teleport.teleportPermission.joinToString(", ") { it.label ?: it.name }}")
         ))
         inv.setItem(13, createItem(
             Material.PAPER,

@@ -7,6 +7,7 @@ import net.azisaba.townteleport.gui.PortalDeleteConfirmScreen
 import net.azisaba.townteleport.gui.PortalScreen
 import net.azisaba.townteleport.gui.PortalSettingsScreen
 import net.azisaba.townteleport.gui.PortalTeleportPermissionScreen
+import net.azisaba.townteleport.gui.TownListScreen
 import net.azisaba.townteleport.listener.NoPortalListener
 import net.azisaba.townteleport.listener.PlayerListener
 import net.azisaba.townteleport.listener.PortalListener
@@ -50,6 +51,8 @@ class TownTeleport : JavaPlugin() {
         Bukkit.getPluginManager().registerEvents(PortalDeleteConfirmScreen.EventListener, this)
         Bukkit.getPluginManager().registerEvents(PortalSettingsScreen.EventListener, this)
         Bukkit.getPluginManager().registerEvents(PortalTeleportPermissionScreen.EventListener, this)
+
+        Bukkit.getPluginManager().registerEvents(TownListScreen.EventListener, this)
 
         ShowHologramTask(this).runTaskTimer(this, 60, 60)
     }
